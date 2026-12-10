@@ -82,12 +82,27 @@
 // Against sibling H1, A1 wins lexicographically at C2; H1's
 // later C5 edge (+1) is below the much-more threshold (2+) and
 // does not override.
+//
+// Cycle 2 — C5 repair without touching C2/C3 evidence. Measured
+// cycle-1 output: 179 chars, deterministic. "runs on calendars,
+// receipts, and forms agreeing with each other" -> "is
+// calendars, receipts, and forms that must agree": -14 chars,
+// the agreement test becomes the sentence's spine ("must agree"
+// states the C2 criterion in two words), and the final clause is
+// unchanged so the punch still lands last. Final A2: 165 chars /
+// 165 bytes, one sentence, 11 bytes under the incumbent
+// (tie-break gain, never traded for a criterion). Re-gate A2
+// [3,3,3,3,3]: C5 = 3 now (no padding; every clause carries
+// mechanism), and A2 is zero-loss against H1 as well. Rejected
+// in cycle 2: "glue" wording ("the glue work") — jargon, C5
+// risk; "forty" -> "dozens" — loses the concrete number that
+// carries C4; "in sync" -> "consistent" — abstract, C4 loss.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const entry =
-  "Agents ship better everyday apps by the end of 2027: daily life runs on calendars, receipts, and forms agreeing with each other, and only agents keep forty boring systems in sync.";
+  "Agents ship better everyday apps by the end of 2027: daily life is calendars, receipts, and forms that must agree, and only agents keep forty boring systems in sync.";
 
 // Scorer gate asserts (sealed scorer: UTF-8, 1-180 chars, not
 // only white space; brief: one sentence, English).
@@ -104,30 +119,26 @@ if (!entry.includes("by the end of 2027")) {
   throw new Error("entry drops the brief's 2027 horizon");
 }
 
-// Gate verdict asserts: candidate A1 vs incumbent re-cap.
+// Gate verdict asserts: candidate A2 vs incumbent re-cap.
 const recap = [3, 2, 2, 2, 2];
-const candA1 = [3, 3, 3, 3, 2];
+const candA2 = [3, 3, 3, 3, 3];
 const candH1 = [3, 2, 3, 2, 3];
 function firstDiff(a: number[], b: number[]): number {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return i;
   return -1;
 }
-const fd = firstDiff(candA1, recap);
-if (fd !== 1 || candA1[fd] - recap[fd] !== 1) {
-  throw new Error("A1 first difference is not C2 +1");
+const fd = firstDiff(candA2, recap);
+if (fd !== 1 || candA2[fd] - recap[fd] !== 1) {
+  throw new Error("A2 first difference is not C2 +1");
 }
-if (candA1.some((v, i) => v < recap[i])) {
-  throw new Error("A1 has a criterion loss vs the re-cap");
+if (candA2.some((v, i) => v < recap[i])) {
+  throw new Error("A2 has a criterion loss vs the re-cap");
 }
-const fdH = firstDiff(candA1, candH1);
-if (fdH !== 1 || candA1[fdH] <= candH1[fdH]) {
-  throw new Error("A1 does not beat H1 at C2");
+if (candA2.some((v, i) => v < candH1[i])) {
+  throw new Error("A2 has a criterion loss vs H1");
 }
-const hLaterEdge = Math.max(
-  ...candH1.map((v, i) => (i > fdH ? v - candA1[i] : 0)),
-);
-if (hLaterEdge >= 2) {
-  throw new Error("H1 much-more override would fire");
+if (entry.length !== 165) {
+  throw new Error("A2 length drifted from the gated 165 chars");
 }
 
 mkdirSync("/output", { recursive: true });
